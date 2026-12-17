@@ -1,0 +1,42 @@
+# A made-up daily load. Every command is a stand-in that only waits.
+workers = 3
+
+[[task]]
+name = "extract_orders"
+command = "python job.py orders 1.2"
+
+[[task]]
+name = "extract_customers"
+command = "python job.py customers 0.6 --fail-first"
+retries = 2
+retry_wait = 0.5
+
+[[task]]
+name = "extract_payments"
+command = "python job.py payments 0.4 --wants payments.csv"
+timeout = 10
+
+[[task]]
+name = "load_sales"
+command = "python job.py sales 0.8"
+needs = ["extract_orders", "extract_customers"]
+
+[[task]]
+name = "load_payments"
+command = "python job.py payments 0.5"
+needs = ["extract_payments"]
+
+[[task]]
+name = "check_sales"
+command = "python job.py checks 0.3"
+needs = ["load_sales"]
+
+[[task]]
+name = "sales_report"
+command = "python job.py report 0.7"
+needs = ["check_sales"]
+
+[[task]]
+name = "finance_report"
+command = "python job.py finance 0.6"
+needs = ["check_sales", "load_payments"]
